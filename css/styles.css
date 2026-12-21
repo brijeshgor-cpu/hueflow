@@ -272,7 +272,8 @@ ol.lb .pp { font-style: normal; color: var(--accent); }
 .hhd .wm { font-size: 34px; font-weight: 800; letter-spacing: -.045em; line-height: 1; }
 .hhd .grow { flex: 1; }
 .chip { display: inline-flex; align-items: center; gap: 5px; background: var(--surface2); box-shadow: var(--shadow); border-radius: 99px; padding: 6px 12px; font-weight: 700; font-size: 14px; min-height: 34px; }
-.chip svg { width: 16px; height: 16px; }
+.chip svg { width: 17px; height: 17px; color: var(--ink2); opacity: .55; }
+.chip.lit svg { color: #E8803F; opacity: 1; }
 .hsub { color: var(--ink2); font-size: 14px; margin-top: 4px; }
 .hero2 { margin-top: 14px; width: 100%; text-align: left; background: var(--accent); color: var(--accent-ink); border-radius: 26px; padding: 16px 16px 14px; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; position: relative; }
 .hero2 .k { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }

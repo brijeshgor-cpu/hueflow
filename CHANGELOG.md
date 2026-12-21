@@ -2,6 +2,10 @@
 
 Versions go up by 0.1 with every update (v1.1, v1.2 …); the number shows at the bottom of Home and in Settings.
 
+## v1.2 — 2026-12-21
+
+- The daily streak on Home now has a flame: orange while your streak is alive, grey at zero.
+
 ## v1.1 — 2026-12-21
 
 New Home screen.

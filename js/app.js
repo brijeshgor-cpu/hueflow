@@ -35,6 +35,7 @@ const IC = {
   flask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/></svg>',
   book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>',
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c.6 3-1 4.8-2.6 6.6C7.8 10.9 6 12.8 6 15.6A6 6 0 0 0 12 21.5a6 6 0 0 0 6-5.9c0-2.4-1.1-4.2-2.4-5.6-.2 1.3-.8 2.4-1.8 3 .4-3.6-.8-7.6-1.8-10.5z"/><path d="M12 21.5a2.8 2.8 0 0 1-2.8-2.8c0-1.7 1.4-2.6 2.2-4 .7 1.3 3.4 2.3 3.4 4a2.8 2.8 0 0 1-2.8 2.8z" fill="#FFF3D6" opacity=".85"/></svg>',
   medal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="6"/><path d="M9 3l3 5 3-5"/></svg>',
 };
 function icons(root = document) { root.querySelectorAll('[data-ic]').forEach((e) => { if (!e._ic) { e.innerHTML = IC[e.dataset.ic] || ''; e._ic = 1; } }); }
@@ -746,7 +747,8 @@ function drawHome() {
   const st = dailyStreak(D, today);
   $('#hGreet').textContent = `${greet()} Find order in colour.`;
   const chip = $('#hStreak');
-  chip.innerHTML = `${IC.drop}${st}`;
+  chip.innerHTML = `${IC.flame}${st}`;
+  chip.classList.toggle('lit', st > 0);
   chip.setAttribute('aria-label', `Daily streak: ${st} day${st === 1 ? '' : 's'}`);
   // Hero: the game in progress, or the next Classic level.
   const s = D.lastKey && D.sessions[D.lastKey];
