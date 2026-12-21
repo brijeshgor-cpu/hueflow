@@ -2,6 +2,11 @@
 
 Versions go up by 0.1 with every update (v1.1, v1.2 …); the number shows at the bottom of Home and in Settings.
 
+## v1.4 — 2026-12-21
+
+- Offline: HueFlow now clears only its own older caches (`hueflow-…`) when it updates, and reads only from its own
+  cache. It no longer deletes the offline copies of other BG Studios apps on the same site. Saves and scores are untouched.
+
 ## v1.3 — 2026-12-21
 
 - Leaderboard: if you're outside the top 100, your own row is shown under the list with your nickname, rank, moves
