@@ -706,7 +706,7 @@ async function drawBoard(el, date) {
   const meIn = r.entries.find((e) => myName && e.name.toLowerCase() === myName.toLowerCase());
   let html = `<p class="note">${r.total} player${r.total === 1 ? '' : 's'}${r.par ? ` · ${r.optimal ? 'optimal' : 'target'} ${r.par} moves` : ''}</p>`;
   html += r.entries.length ? `<ol class="lb">${r.entries.map((e) => lbRow(e, e === meIn)).join('')}</ol>` : '<p class="note">No results yet. Be the first.</p>';
-  if (!meIn && mine?.lb?.rank) html += `<p class="note">You: #${mine.lb.rank} (${mine.moves} moves).</p>`;
+  if (!meIn && mine?.lb?.rank) html += `<ol class="lb" start="${mine.lb.rank}">${lbRow({ rank: mine.lb.rank, name: myName || 'You', m: mine.moves, t: Math.round((mine.lb.secs ?? mine.time / 1000)), h: mine.hints, p: mine.perfect ? 1 : 0 }, true)}</ol>`;
   if (date === today && !mine) html += `<button class="btn pri" id="lbPlay">Play today’s puzzle</button>`;
   else if (mine && !mine.lb?.rank && mine.lb?.token) html += `<div class="lbbox" id="lbBox2"></div>`;
   list.innerHTML = html;
