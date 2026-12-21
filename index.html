@@ -21,18 +21,13 @@
 <div id="app">
 
   <section id="home" class="screen" aria-label="Home">
-    <div class="top"><div class="grow"></div><button class="ib" id="hSet" aria-label="Settings" data-ic="gear"></button></div>
-    <div class="hero">
-      <div class="wm">hueflow<i>.</i></div>
-      <p>Find order in colour.</p>
-    </div>
-    <div class="deco" id="deco" aria-hidden="true"></div>
-    <button class="cont" id="hCont"><div class="grow"><div class="t" id="hContT">Continue</div><div class="s" id="hContS"></div></div><span data-ic="play"></span></button>
-    <div class="card" style="margin-top:12px"><button class="daily" id="hDaily"><div class="ring" id="hRing"></div><div class="grow"><div class="t" id="hDailyT">Daily Flow</div><div class="s" id="hDailyS"></div></div><span class="chev" data-ic="chev"></span></button><button class="lbl" id="hBoard"><span data-ic="medal"></span>Today’s leaderboard</button></div>
-    <div class="links">
-      <button class="link" data-go="modes"><span class="ic" data-ic="grid"></span><span class="grow">Game modes<span class="s">Zen, Mystery, Precision, Rush, Survival and more</span></span><span class="chev" data-ic="chev"></span></button>
-      <button class="link" data-go="flow"><span class="ic" data-ic="chart"></span><span class="grow">Your Flow<span class="s" id="hFlowS">Statistics and achievements</span></span><span class="chev" data-ic="chev"></span></button>
-    </div>
+    <div class="hhd"><h1 class="wm">hueflow<i>.</i></h1><div class="grow"></div><button class="chip" id="hStreak" data-go="flow"></button><button class="ib" id="hSet" aria-label="Settings" data-ic="gear"></button></div>
+    <p class="hsub" id="hGreet">Find order in colour.</p>
+    <button class="hero2" id="hCont"><div class="hx"><div class="k" id="hContK">Classic</div><div class="t" id="hContT">Play</div><div class="s" id="hContS"></div></div><div class="pv" id="hPrev" aria-hidden="true"></div><div class="hbar" id="hBar"></div><span class="go" data-ic="play"></span></button>
+    <div class="card dcard" id="hDailyCard"></div>
+    <div class="hsec"><h2>Play another way</h2><button data-go="modes">All modes ›</button></div>
+    <div class="qmodes" id="hModes"></div>
+    <button class="stats4" id="hStats" data-go="flow" aria-label="Your Flow: statistics and achievements"></button>
     <p class="foot">Take your time. Find your flow.<span class="ver" id="hVer"></span></p>
   </section>
 

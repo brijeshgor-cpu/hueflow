@@ -2,6 +2,17 @@
 
 Versions go up by 0.1 with every update (v1.1, v1.2 …); the number shows at the bottom of Home and in Settings.
 
+## v1.1 — 2026-12-21
+
+New Home screen.
+
+- Compact header with your daily streak; a greeting by time of day.
+- The Play card previews the level you're about to play (or the game you left, with how much is sorted), its colours and
+  moves, and your progress through the current set of levels.
+- The Daily card shows your worldwide rank, the top 3 with your row highlighted, and a countdown to the next puzzle;
+  before you play, how many have played and the best score. If you finished without posting, it offers to post.
+- One-tap tiles for Zen, Rush, Mystery and Weekly (with this week's progress), and four stat tiles that open Your Flow.
+
 ## v1.0 — 2026-12-21
 
 Version numbers start here: v1.0 is everything up to 0.3.0 below (the game, smoother pouring and the global Daily

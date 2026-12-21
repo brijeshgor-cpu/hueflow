@@ -1,9 +1,9 @@
 // HueFlow interface: screens, game modes, input, saves. Rules live in engine.js; this file never changes them.
 
-import { makeState, pour, canPour, canSource, isWon, progress, toJSON, fromJSON, REASONS, top, topRun, isSealed } from './engine.js';
+import { makeState, pour, canPour, canSource, isWon, progress, coloursInPlay, sealedCount, toJSON, fromJSON, REASONS, top, topRun, isSealed } from './engine.js';
 import { stuck } from './solver.js';
 import { COLLECTIONS, COLLECTION_SIZE, ZEN_SPECS } from './generator.js';
-import { Renderer, miniBottles, wait } from './render.js';
+import { Renderer, wait } from './render.js';
 import { PALETTES, BOTTLES, palette } from './themes.js';
 import { load, save, reset as resetSave } from './store.js';
 import { rate, record, checkAch, ACHIEVEMENTS, unlockMet, fmtTime, localDate, dailyNumber, dailyStreak, isoWeek, shareText, prevDate } from './score.js';
@@ -728,21 +728,101 @@ function go(name, arg) {
 }
 function setHash(h) { try { if (location.hash !== '#' + h) history.replaceState(null, '', '#' + h); } catch (e) { /* sandbox */ } }
 
+// ---------------- Home (v1.1) ----------------
+const TIERS = [[1, 10], [11, 25], [26, 50], [51, 75], [76, 100], [101, 150], [151, 200]];
+const greet = () => { const h = new Date().getHours(); return h < 5 ? 'Up late?' : h < 12 ? 'Good morning.' : h < 18 ? 'Good afternoon.' : 'Good evening.'; };
+// Small flat tubes of the puzzle you're about to play (or the position you left it in).
+function previewHTML(bottles) {
+  const cols = palette(P.palette).colours;
+  const maxCap = Math.max(...bottles.map((b) => b.cap));
+  return bottles.slice(0, 9).map((b) => `<b style="height:${12 + b.cap * 10}px;${b.cap < maxCap ? '' : ''}">${b.l.map((c, k) => `<i style="background:${k < (b.hid || 0) ? 'rgba(0,0,0,.22)' : cols[c % 10]}"></i>`).join('')}</b>`).join('');
+}
+const untilMidnight = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); return m - n; };
+const hms = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+let homeVer = 0;
 function drawHome() {
+  const v = ++homeVer;
+  const today = localDate();
+  const st = dailyStreak(D, today);
+  $('#hGreet').textContent = `${greet()} Find order in colour.`;
+  const chip = $('#hStreak');
+  chip.innerHTML = `${IC.drop}${st}`;
+  chip.setAttribute('aria-label', `Daily streak: ${st} day${st === 1 ? '' : 's'}`);
+  // Hero: the game in progress, or the next Classic level.
   const s = D.lastKey && D.sessions[D.lastKey];
   const active = s && s.status === 'play';
-  $('#hContT').textContent = active ? 'Continue' : 'Play';
-  $('#hContS').textContent = active ? `${MODES[s.mode].name} · ${MODES[s.mode].title(revive(s))} · ${s.moves} moves` : `Classic · Level ${D.prog.classic}`;
-  const today = localDate();
-  const done = D.daily.results[today];
-  const st = dailyStreak(D, today);
-  $('#hRing').textContent = done ? '✓' : `#${dailyNumber(today)}`;
-  $('#hRing').className = 'ring' + (done ? ' done' : '');
-  $('#hDailyT').textContent = `Daily Flow #${dailyNumber(today)}`;
-  $('#hDailyS').textContent = done ? `Done in ${done.moves} moves${done.perfect ? ' · Perfect Pour' : ''} · ${st}-day streak` : st ? `${st}-day streak · keep it going` : 'Same puzzle for everyone today';
-  $('#hFlowS').textContent = `${D.stats.done} solved · ${D.stats.perfect} Perfect Pours · ${Object.keys(D.ach).length}/${ACHIEVEMENTS.length} achievements`;
-  miniBottles($('#deco'), [[0, 0, 0, 0], [2, 1, 3, 2], [3, 3, 3, 3], [1, 4, 2, 4], [4, 4]], P);
+  const L = D.prog.classic;
+  if (active) {
+    const g = revive(s);
+    $('#hContK').textContent = 'Continue · ' + MODES[s.mode].name;
+    $('#hContT').textContent = MODES[s.mode].title(g);
+    $('#hContS').textContent = `${s.moves} move${s.moves === 1 ? '' : 's'} so far · ${fmtTime(s.elapsed)}`;
+    $('#hPrev').innerHTML = previewHTML(g.state.b);
+    const k = coloursInPlay(g.state), n = sealedCount(g.state);
+    $('#hBar').innerHTML = `<span>Colours done</span><span class="tr"><i style="width:${Math.max(4, (n / Math.max(1, k)) * 100)}%"></i></span><span>${n}/${k}</span>`;
+  } else {
+    $('#hContK').textContent = 'Classic';
+    $('#hContT').textContent = `Level ${L}`;
+    $('#hContS').textContent = tierText(L);
+    $('#hPrev').innerHTML = '';
+    const t = TIERS.find(([a, b]) => L >= a && L <= b);
+    $('#hBar').innerHTML = t ? `<span>${tierText(L)}</span><span class="tr"><i style="width:${Math.max(4, ((L - t[0]) / (t[1] - t[0] + 1)) * 100)}%"></i></span><span>${L - t[0] + 1}/${t[1] - t[0] + 1}</span>` : `<span>${Object.keys(D.prog.levels).length} levels completed</span>`;
+    getPuzzle('classic', L).then((pz) => {
+      if (v !== homeVer) return;
+      const n = new Set(pz.bottles.flatMap((b) => b.l)).size;
+      $('#hContS').textContent = `${n} colours · ${pz.optimal ? '' : 'about '}${pz.par} moves`;
+      $('#hPrev').innerHTML = previewHTML(pz.bottles);
+    }).catch(() => {});
+  }
+  $('#hCont').setAttribute('aria-label', `${active ? 'Continue' : 'Play'} ${$('#hContT').textContent}`);
+  drawDailyCard(v, today);
+  // Quick modes and stats.
+  const wk = (D.weekly[isoWeek()]?.res || []).filter(Boolean).length;
+  const qm = [['zen', 'leaf', 'Zen', '#8DB89A', '#4F8A63', ''], ['rush', 'bolt', 'Rush', '#E1C36F', '#A9862A', ''], ['mystery', 'eye', 'Mystery', '#AD8CC7', '#7D5BA0', ''], ['weekly', 'cal', 'Weekly', '#7FB3D5', '#3E7DA6', `${wk}/5`]];
+  const mo = $('#hModes');
+  mo.innerHTML = qm.map(([id, ic, t, bg, fg, sub]) => `<button data-qm="${id}"><i style="background:color-mix(in srgb, ${bg} 28%, transparent);color:${fg}">${IC[ic]}</i>${t}${sub ? `<small>${sub}</small>` : ''}</button>`).join('');
+  mo.querySelectorAll('[data-qm]').forEach((b) => (b.onclick = () => MODE_LIST.find((m) => m.id === b.dataset.qm).go()));
+  $('#hStats').innerHTML = [[st, 'Streak'], [D.stats.done, 'Solved'], [D.stats.perfect, 'Perfect'], [`${Object.keys(D.ach).length}/${ACHIEVEMENTS.length}`, 'Badges']].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
 }
+function drawDailyCard(v, today) {
+  const card = $('#hDailyCard');
+  const done = D.daily.results[today];
+  const no = dailyNumber(today);
+  const myName = (done?.lb?.name || lbSt().name || '').toLowerCase();
+  const paint = (r) => {
+    if (v !== homeVer) return;
+    const ok = r && r.ok;
+    if (!done) {
+      const frac = 1 - untilMidnight() / 864e5;
+      card.innerHTML = `<button class="dh" id="hDaily"><span class="dring" aria-hidden="true"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="22" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="25" cy="25" r="22" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(frac * 138.2).toFixed(1)} 200" transform="rotate(-90 25 25)"/></svg>#${no}</span><span class="grow"><span class="t" style="display:block">Daily Flow #${no}</span><span class="s">${D.daily.streak && dailyStreak(D, today) ? `Keep your ${dailyStreak(D, today)}-day streak going` : 'Same puzzle for everyone today'}</span></span></button>
+        <button class="dplay" id="hDailyGo">Play today’s puzzle</button>
+        <div class="dmeta"><span>${ok ? (r.total ? `${r.total} played · best ${r.entries[0].m} moves` : 'Nobody has finished it yet') : 'Same puzzle worldwide'}</span><button id="hBoard">Leaderboard ›</button></div>`;
+    } else {
+      const lb = done.lb || {};
+      let rank = lb.rank, total = lb.total, rows = [];
+      if (ok) {
+        total = r.total;
+        const me = r.entries.find((e) => myName && e.name.toLowerCase() === myName);
+        if (me) rank = me.rank;
+        rows = r.entries.slice(0, 3);
+        if (me && !rows.includes(me)) rows = [...r.entries.slice(0, 2), me];
+      }
+      const rk = rank > 0 ? `<span class="drank"><b>#${rank}</b><span>of ${total}</span></span>` : '';
+      const pod = rows.length ? `<div class="dpod">${rows.map((e) => `<div class="${myName && e.name.toLowerCase() === myName ? 'me' : ''}"><span class="md ${e.rank <= 3 ? 'm' + e.rank : ''}">${e.rank}</span><span>${esc(e.name)}${e.p ? ' ◆' : ''}</span><span>${e.m}</span><em>${fmtTime(e.t * 1000)}</em></div>`).join('')}</div>` : '';
+      const unposted = !(rank > 0) && lb.acts && lb.token;
+      card.innerHTML = `<button class="dh" id="hDaily"><span class="dring done" aria-hidden="true">✓</span><span><span class="t" style="display:block">Daily Flow #${no}</span><span class="s">${done.moves} moves · ${done.optimal ? 'optimal' : 'target'} ${done.par}${done.perfect ? ' · Perfect Pour' : ''}</span></span>${rk}</button>${pod}
+        <div class="dmeta"><span>Next puzzle in <span id="hNext">${hms(untilMidnight())}</span></span><button id="hBoard">${unposted ? 'Post to leaderboard ›' : 'Full board ›'}</button></div>`;
+    }
+    $('#hDaily', card).onclick = playDaily;
+    const go2 = $('#hDailyGo', card); if (go2) go2.onclick = playDaily;
+    $('#hBoard', card).onclick = () => go('board');
+  };
+  const c = LB_CACHE[today];
+  if (c && Date.now() - c.at < 15000) return paint(c.r);
+  paint(null);
+  lbFetch('/api/board?date=' + today).then((r) => { if (r.ok) LB_CACHE[today] = { r, at: Date.now() }; paint(r); });
+}
+setInterval(() => { const n = document.getElementById('hNext'); if (n && cur === 'home') { const ms = untilMidnight(); n.textContent = hms(ms); if (ms < 1500) setTimeout(drawHome, 2000); } }, 1000);
 
 function playDaily() {
   const today = localDate();
@@ -958,8 +1038,6 @@ $('#hCont').onclick = () => {
   if (s && s.status === 'play') resumeGame(D.lastKey);
   else { const c = D.sessions.classic; if (c && c.n === D.prog.classic && c.status === 'play') resumeGame('classic'); else startGame('classic', D.prog.classic); }
 };
-$('#hDaily').onclick = playDaily;
-$('#hBoard').onclick = () => go('board');
 $('#hSet').onclick = settingsSheet;
 document.querySelectorAll('#home [data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)));
 $('#pBack').onclick = () => { saveGame(); persist(true); go('home'); };
