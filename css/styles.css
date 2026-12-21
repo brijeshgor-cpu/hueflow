@@ -154,6 +154,7 @@ svg { display: block; }
 .link .chev { width: 18px; height: 18px; color: var(--ink2); }
 .link[disabled] { opacity: .45; cursor: default; }
 .foot { margin-top: auto; padding-top: 18px; text-align: center; color: var(--ink2); font-size: 13px; }
+.ver { display: block; font-size: 11px; opacity: .7; margin-top: 2px; }
 
 /* Lists, stats */
 .page h2 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin: 8px 0 4px; }

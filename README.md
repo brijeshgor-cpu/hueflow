@@ -60,6 +60,12 @@ on the server would be too slow for a request. A test checks that the table matc
 if the generator changes (`GEN_VERSION`). Deploy: `CF_ACCOUNT=… KV_ID=… worker/deploy.sh` (it runs `build.py`, which
 pastes `js/engine.js` and the table into `dist/worker.js`).
 
+## Versions
+
+Every update bumps the version by 0.1 (v1.0, v1.1, v1.2 …): change `js/version.js`, the `CACHE` name in `sw.js`
+(`hueflow-v` + version, so installed copies pick up the update) and add a CHANGELOG entry headed `## vX.Y`. A unit test
+fails if the three disagree. The version shows at the bottom of Home and in Settings.
+
 ## Tests
 
 ```sh

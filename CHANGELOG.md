@@ -1,5 +1,12 @@
 # Changelog
 
+Versions go up by 0.1 with every update (v1.1, v1.2 …); the number shows at the bottom of Home and in Settings.
+
+## v1.0 — 2026-12-21
+
+Version numbers start here: v1.0 is everything up to 0.3.0 below (the game, smoother pouring and the global Daily
+leaderboard), now with its version shown at the bottom of Home and in Settings.
+
 ## 0.3.0 — 2026-12-21
 
 Global Daily Flow leaderboard.

@@ -1,7 +1,7 @@
 // Offline support: cache the app shell on install, serve cache-first, refresh in the background.
-const CACHE = 'hueflow-v2';
+const CACHE = 'hueflow-v1.0'; // 'hueflow-v' + VERSION in js/version.js
 const FILES = ['./', './index.html', './css/styles.css', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
-  './js/app.js', './js/engine.js', './js/solver.js', './js/generator.js', './js/render.js', './js/themes.js', './js/store.js', './js/score.js', './js/audio.js', './js/rng.js', './js/worker.js'];
+  './js/app.js', './js/engine.js', './js/solver.js', './js/generator.js', './js/render.js', './js/themes.js', './js/store.js', './js/score.js', './js/audio.js', './js/rng.js', './js/worker.js', './js/version.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

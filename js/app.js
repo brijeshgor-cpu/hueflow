@@ -8,6 +8,7 @@ import { PALETTES, BOTTLES, palette } from './themes.js';
 import { load, save, reset as resetSave } from './store.js';
 import { rate, record, checkAch, ACHIEVEMENTS, unlockMet, fmtTime, localDate, dailyNumber, dailyStreak, isoWeek, shareText, prevDate } from './score.js';
 import { sfx, buzz } from './audio.js';
+import { VERSION } from './version.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -911,7 +912,8 @@ function settingsSheet() {
     ${sw('stSym', P.symbols, 'Symbols on colours', 'A shape on every layer, so colour is never the only cue')}
     <div class="sec">Keyboard</div>
     <p class="note" style="margin:0 4px">1–9 and 0 pick bottles (then Q–P for 11–20), arrows move focus, Enter or Space pours, U undo, H hint, R restart, Esc to deselect.</p>
-    <div class="acts"><button class="btn" id="stHow">How to play</button><button class="btn ghost" id="stReset">Reset all progress</button><button class="btn pri" id="stDone">Done</button></div>`);
+    <div class="acts"><button class="btn" id="stHow">How to play</button><button class="btn ghost" id="stReset">Reset all progress</button><button class="btn pri" id="stDone">Done</button></div>
+    <p class="note" style="text-align:center">HueFlow v${VERSION}</p>`);
   const redraw = () => { applyPrefs(); persist(); if (G && cur === 'play') drawGame(true); if (cur === 'home') drawHome(); };
   s.querySelectorAll('#stTheme [data-v]').forEach((b) => (b.onclick = () => { P.theme = b.dataset.v; s.querySelectorAll('#stTheme [data-v]').forEach((x) => x.classList.toggle('on', x === b)); redraw(); }));
   s.querySelectorAll('#stSpeed [data-v]').forEach((b) => (b.onclick = () => { P.speed = b.dataset.v; s.querySelectorAll('#stSpeed [data-v]').forEach((x) => x.classList.toggle('on', x === b)); redraw(); }));
@@ -977,6 +979,7 @@ window.addEventListener('pagehide', () => { saveGame(); persist(true); });
 addEventListener('claude:export', (e) => e.detail?.setRows?.('#page', ACHIEVEMENTS.map((a) => ({ Achievement: a.t, Description: a.d, Unlocked: D.ach[a.id] ? 'Yes' : 'No' }))));
 
 function boot(hot) {
+  $('#hVer').textContent = 'v' + VERSION;
   if (hot && hot.v && !localStorageHas()) { D = hot; Object.assign(P, D.prefs); D.prefs = P; }
   icons();
   applyPrefs();

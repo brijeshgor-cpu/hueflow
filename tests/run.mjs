@@ -183,6 +183,14 @@ t('save/resume: state round-trips, old saves migrate', () => {
   assert.equal(old.prefs.palette, 'ocean'); assert.equal(old.prefs.speed, 'standard'); assert.equal(old.stats.done, 5); assert.equal(old.stats.perfect, 0);
 });
 
+await ta('version: js/version.js, the service worker cache and the changelog agree', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { VERSION } = await import('../js/version.js');
+  const f = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+  assert.match(VERSION, /^\d+\.\d+$/);
+  assert.ok(f('sw.js').includes(`const CACHE = 'hueflow-v${VERSION}'`), 'sw.js CACHE');
+  assert.equal(f('CHANGELOG.md').match(/^## (v[\d.]+)/m)[1], 'v' + VERSION, 'top CHANGELOG entry');
+});
 await ta('leaderboard: the Worker puzzle table matches the game daily puzzles', async () => {
   const { readFileSync } = await import('node:fs');
   const T = JSON.parse(readFileSync(new URL('../worker/daily.json', import.meta.url), 'utf8'));
