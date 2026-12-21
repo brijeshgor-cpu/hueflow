@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>HueFlow</title>
+<meta name="claude:search" content="HueFlow is a calm colour-sorting puzzle game: pour coloured liquid between glass bottles until every bottle holds a single colour. It has a minimalist light and dark design, procedurally generated levels checked by a solver, a Perfect Pour score for solving in the fewest moves, and modes such as Daily Flow, Zen, Mystery, Precision, Rush and Survival. Similar to water sort and ball sort puzzles.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F4EF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15191F" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HueFlow">
+<meta name="description" content="HueFlow — find order in colour. A calm, strategic colour-sorting puzzle.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="app">
+
+  <section id="home" class="screen" aria-label="Home">
+    <div class="top"><div class="grow"></div><button class="ib" id="hSet" aria-label="Settings" data-ic="gear"></button></div>
+    <div class="hero">
+      <div class="wm">hueflow<i>.</i></div>
+      <p>Find order in colour.</p>
+    </div>
+    <div class="deco" id="deco" aria-hidden="true"></div>
+    <button class="cont" id="hCont"><div class="grow"><div class="t" id="hContT">Continue</div><div class="s" id="hContS"></div></div><span data-ic="play"></span></button>
+    <div class="card" style="margin-top:12px"><button class="daily" id="hDaily"><div class="ring" id="hRing"></div><div class="grow"><div class="t" id="hDailyT">Daily Flow</div><div class="s" id="hDailyS"></div></div><span class="chev" data-ic="chev"></span></button></div>
+    <div class="links">
+      <button class="link" data-go="modes"><span class="ic" data-ic="grid"></span><span class="grow">Game modes<span class="s">Zen, Mystery, Precision, Rush, Survival and more</span></span><span class="chev" data-ic="chev"></span></button>
+      <button class="link" data-go="flow"><span class="ic" data-ic="chart"></span><span class="grow">Your Flow<span class="s" id="hFlowS">Statistics and achievements</span></span><span class="chev" data-ic="chev"></span></button>
+    </div>
+    <p class="foot">Take your time. Find your flow.</p>
+  </section>
+
+  <section id="play" class="screen" aria-label="Puzzle">
+    <div class="top">
+      <button class="ib back" id="pBack" aria-label="Home" data-ic="back"></button>
+      <div class="wm" style="font-size:22px">hueflow<i>.</i></div>
+      <div class="grow"></div>
+      <button class="ib" id="pMenu" aria-label="Pause and options" data-ic="gear"></button>
+    </div>
+    <div class="side">
+      <div class="info"><div class="mode" id="pMode"></div><h1 id="pTitle"></h1><div class="sub" id="pSub"></div></div>
+      <div class="bar" aria-hidden="true"><i id="pBar"></i></div>
+      <div class="extra" id="pExtra"></div>
+    </div>
+    <div class="board" id="board" role="group" aria-label="Bottles"></div>
+    <div class="banner" id="banner" role="status"></div>
+    <nav class="tools" aria-label="Puzzle controls">
+      <button class="tool" id="tUndo"><span data-ic="undo"></span><span>Undo</span></button>
+      <button class="tool" id="tHint"><span data-ic="bulb"></span><span>Hint</span></button>
+      <button class="tool" id="tRestart"><span data-ic="restart"></span><span>Restart</span></button>
+    </nav>
+    <p class="motto">Take your time. Find your flow.</p>
+  </section>
+
+  <section id="page" class="screen page" aria-live="polite"></section>
+</div>
+<div id="live" class="sr" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

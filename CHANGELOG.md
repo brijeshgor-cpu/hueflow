@@ -1,0 +1,42 @@
+# Changelog
+
+## 0.2.0 — 2026-12-21
+
+Smoother, cosier pouring.
+
+- Pour redrawn on a canvas as one continuous motion: the bottle glides over on a gentle arc, tips until the surface
+  reaches the lip, and tips further as it empties. The liquid stays level inside the tilting bottle, the stream curves
+  down, and the target fills in step with the source draining. The bottle then glides home with a small settling wobble.
+- Input unlocks as soon as the liquid lands; the return glide doesn't block the next move.
+- Springier selection lift, softer invalid-move wobble, seal pop with a soft glow, the cap drops into place, completed
+  bottles take an accent outline, and the bottles do a little wave when a puzzle is solved.
+- Sounds: a soft run of bubbles for the length of the pour, rising in pitch as the bottle fills; warmer seal and finish
+  chimes.
+- Fixed: the liquid's surface layer shared a class name with the header row and was forced to 48 px tall, so the top
+  layer could look taller than the others.
+
+## 0.1.0 — 2026-12-21
+
+First playable release, covering phases 1–4 of the brief and most of phase 5.
+
+- Core: tap-to-pour rules (consecutive top run, partial pours, capacity), auto-sealing, win detection, unlimited undo
+  that keeps the real move count, restart, autosave after every move, resume per mode.
+- Animation: lift on select, move-tilt-stream-return pour (≈470 ms standard, ≈250 ms fast), reduced-motion mode, input
+  locked during a pour, seal cap pop, short completion sparkle.
+- Generator: seeded deal plus forward validation by the solver; difficulty from solution length, colours, random-play
+  dead-end rate, misleading first moves and mechanics; spec relaxation and a verified fallback layout.
+- Solver: A* with an admissible, consistent heuristic (optimal), weighted A* for speed, BFS cross-check, symmetry
+  reduction, node budgets (deterministic across devices); "unknown" is never reported as unsolvable.
+- Hints: source → destination → explanation → optional "Pour it"; dead-end banner with Undo / Back to last solvable /
+  Restart.
+- Modes: Classic, Zen, Daily Flow (date-seeded, practice replays, streaks, share), Weekly challenge (5 puzzles, rating),
+  Mystery, Precision (Relaxed / Tight / Perfect limits from a proven optimum), Rush (1, 3, 5 minutes), Survival (3 lives),
+  Expert (from Classic level 26), 7 Collections of 12.
+- Mechanics: mystery layers, locked (seal a colour, seal n bottles, empty a bottle), linked, variable capacity (2–6),
+  restricted, fragile, one-way.
+- Perfect Pour scoring, stars, Your Flow statistics per mode and difficulty, 12 achievements, 10 palettes and 5 bottle
+  styles unlocked by play (Clear and Monochrome always available).
+- Accessibility: symbols on layers, colour-blind palette, never colour-only status, keyboard play, aria labels and live
+  announcements, 44 px+ targets.
+- PWA: manifest, icons, offline service worker.
+- Tests: 45 unit/integration checks including 10,000 generated puzzles; 29 browser checks.
