@@ -107,11 +107,12 @@ export function dailyStreak(D, date) {
   return n;
 }
 
-export function shareText({ mode, title, moves, par, optimal, time, label, streak, hints }) {
+export function shareText({ mode, title, moves, par, optimal, time, label, streak, hints, rank, total }) {
   const lines = [`HUEFLOW — ${title}`, '', 'Completed', `Moves: ${moves}/${par}${optimal ? '' : ' (target)'}`];
   if (label) lines.push(label);
   lines.push(`Time: ${time}`);
   if (hints) lines.push(`Hints: ${hints}`);
+  if (mode === 'daily' && rank > 0) lines.push(`Leaderboard: #${rank} of ${total}`);
   if (mode === 'daily' && streak) lines.push(`Daily streak: ${streak} day${streak === 1 ? '' : 's'}`);
   return lines.join('\n');
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 — 2026-12-21
+
+Global Daily Flow leaderboard.
+
+- Finish your first (official) Daily Flow run and post it to a worldwide board for that day under a nickname. Ranked
+  by fewest moves, then fewest hints, then time; Perfect Pours get a ◆.
+- Results are checked: the game records your pours, undos, restarts and "back to last solvable" steps, and the server
+  replays them on the same puzzle. The time must fit the signed start time. Practice runs aren't posted.
+- A nickname is claimed by the first device that posts with it; the device keeps a private key for it.
+- Leaderboard page with Today and Yesterday, your row highlighted; a link on the Daily card and in Game modes. Your
+  rank goes into the share text.
+- Server: a Cloudflare Worker with KV (`worker/`), with the Daily puzzles pre-built to the end of 2028.
+
 ## 0.2.0 — 2026-12-21
 
 Smoother, cosier pouring.

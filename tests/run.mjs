@@ -11,6 +11,10 @@ const t = (name, fn) => {
   try { fn(); pass++; console.log('  ok  ' + name); }
   catch (e) { fail++; console.log('  FAIL ' + name + '\n       ' + (e.stack || e).toString().split('\n').slice(0, 3).join('\n       ')); }
 };
+const ta = async (name, fn) => {
+  try { await fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + '\n       ' + (e.stack || e).toString().split('\n').slice(0, 3).join('\n       ')); }
+};
 const B = (l, cap = 4, x = {}) => ({ cap, l, ...x });
 const S = (...bottles) => makeState({ bottles, tot: [4, 4, 4, 4, 4, 4] });
 const replay = (p, moves) => { let s = makeState(p); for (const [a, b] of moves) { const r = pour(s, a, b); assert.ok(r.ok, `illegal move ${a}->${b}: ${r.why}`); s = r.state; } return s; };
@@ -177,6 +181,35 @@ t('save/resume: state round-trips, old saves migrate', () => {
   assert.ok(isWon(p.solution.slice(4).reduce((st, m) => pour(st, ...m).state, back)));
   const old = migrate({ v: 0, prefs: { palette: 'ocean' }, stats: { done: 5 } });
   assert.equal(old.prefs.palette, 'ocean'); assert.equal(old.prefs.speed, 'standard'); assert.equal(old.stats.done, 5); assert.equal(old.stats.perfect, 0);
+});
+
+await ta('leaderboard: the Worker puzzle table matches the game daily puzzles', async () => {
+  const { readFileSync } = await import('node:fs');
+  const T = JSON.parse(readFileSync(new URL('../worker/daily.json', import.meta.url), 'utf8'));
+  for (const d of ['2026-12-01', '2026-12-21', '2027-03-14', '2027-07-04', '2028-02-29', '2028-12-31']) {
+    const p = generate(specFor('daily', 0, d), seedFor('daily', 0, d)), e = T.days[d];
+    assert.ok(e, d);
+    assert.deepEqual(e.b.map((x) => [x.c, x.l, x.h || 0]), p.bottles.map((x) => [x.cap, x.l, x.hid || 0]), d);
+    assert.equal(e.p, p.par);
+  }
+});
+await ta('leaderboard: the server replays moves, undos and restarts like the game counts them', async () => {
+  const { execSync } = await import('node:child_process');
+  execSync('python3 build.py', { cwd: new URL('../worker/', import.meta.url).pathname, stdio: 'ignore' });
+  const W = (await import('../worker/dist/worker.js')).default;
+  const m = new Map(), env = { KV: { get: async (k, ty) => { const v = m.get(k); return v == null ? null : ty === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => m.set(k, v) } };
+  const call = async (path, body) => (await W.fetch(new Request('https://x' + path, body ? { method: 'POST', body: JSON.stringify(body) } : {}), env)).json();
+  const d = new Date().toISOString().slice(0, 10), p = generate(specFor('daily', 0, d), seedFor('daily', 0, d));
+  const { token } = await call('/api/start?date=' + d);
+  const sol = p.solution;
+  const acts = [sol[0], 'u', sol[0], sol[1], ['g', 2], 'r', ...sol];
+  const r = await call('/api/score', { date: d, name: 'Tester', acts, secs: 20, hints: 0, token });
+  assert.equal(r.ok, true); assert.equal(r.m, sol.length);
+  assert.match((await call('/api/score', { date: d, name: 'T2', acts: sol.slice(1), secs: 20, hints: 0, token })).error, /check out/);
+  assert.match((await call('/api/score', { date: d, name: 'T3', acts: sol, secs: 0.5, hints: 0, token })).error, /time/);
+  assert.match((await call('/api/score', { date: d, name: 'tester', acts: sol, secs: 20, hints: 0, token })).error, /belongs/);
+  const b = await call('/api/board?date=' + d);
+  assert.equal(b.total, 1); assert.equal(b.entries[0].u, 2);
 });
 
 console.log('\nPerformance (this machine; a mid-range phone is roughly 3–5× slower)');

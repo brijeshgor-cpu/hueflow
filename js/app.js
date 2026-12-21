@@ -6,7 +6,7 @@ import { COLLECTIONS, COLLECTION_SIZE, ZEN_SPECS } from './generator.js';
 import { Renderer, miniBottles, wait } from './render.js';
 import { PALETTES, BOTTLES, palette } from './themes.js';
 import { load, save, reset as resetSave } from './store.js';
-import { rate, record, checkAch, ACHIEVEMENTS, unlockMet, fmtTime, localDate, dailyNumber, dailyStreak, isoWeek, shareText } from './score.js';
+import { rate, record, checkAch, ACHIEVEMENTS, unlockMet, fmtTime, localDate, dailyNumber, dailyStreak, isoWeek, shareText, prevDate } from './score.js';
 import { sfx, buzz } from './audio.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -158,10 +158,10 @@ const PRECISION = { relaxed: { name: 'Relaxed', slack: 6 }, tight: { name: 'Tigh
 const sessKey = (mode, opt) => (mode === 'collection' ? 'collection:' + opt : mode);
 
 function serial(g) {
-  return { key: g.key, uid: g.uid, mode: g.mode, n: g.n, opt: g.opt, puzzle: g.puzzle, state: toJSON(g.state), hist: g.hist.map(toJSON), log: g.log, moves: g.moves, undos: g.undos, hints: g.hints, restarts: g.restarts, elapsed: g.elapsed, status: g.status, extra: g.extra, lastGood: g.lastGood, recorded: g.recorded };
+  return { key: g.key, uid: g.uid, mode: g.mode, n: g.n, opt: g.opt, puzzle: g.puzzle, state: toJSON(g.state), hist: g.hist.map(toJSON), log: g.log, acts: g.acts, moves: g.moves, undos: g.undos, hints: g.hints, restarts: g.restarts, elapsed: g.elapsed, status: g.status, extra: g.extra, lastGood: g.lastGood, recorded: g.recorded };
 }
 function revive(o) {
-  return { ...o, state: fromJSON(o.state), hist: o.hist.map(fromJSON), start: makeState(o.puzzle), sel: -1, busy: false, hintStage: 0, hintRes: null, ver: 0 };
+  return { acts: [], ...o, state: fromJSON(o.state), hist: o.hist.map(fromJSON), start: makeState(o.puzzle), sel: -1, busy: false, hintStage: 0, hintRes: null, ver: 0 };
 }
 function saveGame() {
   if (!G) return;
@@ -187,8 +187,9 @@ async function startGame(mode, n, opt, extra = {}) {
   if (mode === 'survival') extra.allow = puzzle.par + Math.max(3, 9 - Math.floor(n / 3));
   if (mode === 'precision') extra.limit = puzzle.par + PRECISION[extra.tier].slack;
   const s = makeState(puzzle);
-  G = { key, uid: `${key}-${n}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, mode, n, opt, puzzle, start: s, state: s, hist: [], log: [], moves: 0, undos: 0, hints: 0, restarts: 0, elapsed: 0, status: 'play', extra, lastGood: 0, recorded: false, sel: -1, busy: false, hintStage: 0, hintRes: null, ver: 0 };
+  G = { key, uid: `${key}-${n}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, mode, n, opt, puzzle, start: s, state: s, hist: [], log: [], acts: [], moves: 0, undos: 0, hints: 0, restarts: 0, elapsed: 0, status: 'play', extra, lastGood: 0, recorded: false, sel: -1, busy: false, hintStage: 0, hintRes: null, ver: 0 };
   saveGame();
+  if (mode === 'daily' && !extra.practice) lbToken(G);
   drawGame(true);
   prefetchNext();
   introMechanics();
@@ -307,6 +308,7 @@ async function doPour(a, b) {
   G.hist.push(before);
   G.state = r.state;
   G.log.push([a, b]);
+  G.acts.push([a, b]);
   G.moves++;
   G.ver++;
   D.stats.pours++;
@@ -355,6 +357,7 @@ function undo() {
   R.settle();
   G.state = G.hist.pop();
   G.undos++;
+  G.acts.push('u');
   G.ver++;
   G.sel = -1; G.hintStage = 0; G.hintRes = null; R.setHint([]);
   if (G.lastGood > G.hist.length) G.lastGood = G.hist.length;
@@ -369,6 +372,7 @@ function backToGood() {
   G.state = G.hist[G.lastGood];
   G.hist.length = G.lastGood;
   G.undos += 1;
+  G.acts.push(['g', steps]);
   G.ver++;
   banner('');
   R.updateAll(G.state, false); hud(); saveGame();
@@ -379,7 +383,7 @@ function restart() {
   if (G.mode === 'survival' || G.mode === 'rush') return;
   closeSheet();
   R.settle();
-  G.state = G.start; G.hist = []; G.moves = 0; G.restarts++; G.ver++; G.lastGood = 0; G.status = 'play';
+  G.state = G.start; G.hist = []; G.moves = 0; G.restarts++; G.acts.push('r'); G.ver++; G.lastGood = 0; G.status = 'play';
   G.sel = -1; G.hintStage = 0; G.hintRes = null; R.setHint([]);
   banner('');
   R.updateAll(G.state, false); R.setSel(-1); hud(); saveGame();
@@ -461,7 +465,7 @@ function progressAfterWin(g, r) {
   if (g.mode === 'precision') D.prog.precision[g.extra.tier] = Math.max(D.prog.precision[g.extra.tier] || 0, g.n + 1);
   if (g.mode === 'collection') { const c = (D.prog.collections[g.opt] = D.prog.collections[g.opt] || {}); c[g.n] = best(c[g.n]); }
   if (g.mode === 'daily' && !g.extra.practice && !D.daily.results[g.opt]) {
-    D.daily.results[g.opt] = { moves: g.moves, par: g.puzzle.par, optimal: g.puzzle.optimal, time: g.elapsed, hints: g.hints, undos: g.undos, eff: r.eff, perfect: r.perfect, stars: r.stars };
+    D.daily.results[g.opt] = { moves: g.moves, par: g.puzzle.par, optimal: g.puzzle.optimal, time: g.elapsed, hints: g.hints, undos: g.undos, eff: r.eff, perfect: r.perfect, stars: r.stars, lb: { acts: g.acts, secs: Math.round(g.elapsed / 100) / 10, token: g.extra.token || null } };
     const st = dailyStreak(D, g.opt);
     D.daily.streak = st; D.daily.best = Math.max(D.daily.best, st); D.daily.last = g.opt;
   }
@@ -488,6 +492,7 @@ function winSheet() {
     const off = D.daily.results[g.opt];
     extraNote = g.extra.practice ? '<p class="note">Practice run: your official result is kept.</p>' : `<p class="note">Daily streak: <b>${D.daily.streak}</b> day${D.daily.streak === 1 ? '' : 's'}. A new puzzle arrives at midnight.</p>`;
     if (g.extra.practice && off) extraNote += `<p class="note">Official: ${off.moves} moves, ${fmtTime(off.time)}.</p>`;
+    extraNote += `<div class="lbbox" id="lbBox"></div>`;
   }
   if (g.mode === 'weekly' && g.n === 4) extraNote = weeklySummary(g.opt);
   const s = sheet(`<div class="res">
@@ -513,6 +518,7 @@ function winSheet() {
   $('#wReplay', s).onclick = () => replay();
   $('#wShare', s).onclick = () => shareResult(g, r);
   $('#wHome', s).onclick = () => { closeSheet(); go('home'); };
+  if (g.mode === 'daily') lbBox($('#lbBox', s), g.opt);
 }
 
 function weeklySummary(week) {
@@ -530,14 +536,14 @@ function replay() {
   if (G.mode === 'daily') { startGame('daily', 0, G.opt, { practice: true }); return; }
   const g = G;
   const s = makeState(g.puzzle);
-  G = { ...g, uid: g.key + '-' + g.n + '-' + Date.now().toString(36), start: s, state: s, hist: [], log: [], moves: 0, undos: 0, hints: 0, restarts: 0, elapsed: 0, status: 'play', recorded: false, rating: null, lastGood: 0, sel: -1, busy: false, hintStage: 0, ver: 0 };
+  G = { ...g, uid: g.key + '-' + g.n + '-' + Date.now().toString(36), start: s, state: s, hist: [], log: [], acts: [], moves: 0, undos: 0, hints: 0, restarts: 0, elapsed: 0, status: 'play', recorded: false, rating: null, lastGood: 0, sel: -1, busy: false, hintStage: 0, ver: 0 };
   banner('');
   drawGame(true); saveGame();
 }
 
 async function shareResult(g, r) {
   const title = g.mode === 'daily' ? `DAILY #${String(dailyNumber(g.opt)).padStart(3, '0')}` : `${MODES[g.mode].name.toUpperCase()} · ${MODES[g.mode].title(g)}`;
-  const text = shareText({ mode: g.mode, title, moves: g.moves, par: g.puzzle.par, optimal: g.puzzle.optimal, time: fmtTime(g.elapsed), label: r.perfect ? 'Perfect Pour' : `${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}`, streak: D.daily.streak, hints: g.hints });
+  const text = shareText({ mode: g.mode, title, moves: g.moves, par: g.puzzle.par, optimal: g.puzzle.optimal, time: fmtTime(g.elapsed), label: r.perfect ? 'Perfect Pour' : `${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}`, streak: D.daily.streak, hints: g.hints, rank: g.mode === 'daily' ? D.daily.results[g.opt]?.lb?.rank : null, total: g.mode === 'daily' ? D.daily.results[g.opt]?.lb?.total : null });
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('Result copied'); return; } catch (e) { /* fall through */ }
   const s = sheet(`<h2>Share your result</h2><p class="lead">Select and copy the text below. It never shows the solution.</p><div class="share" id="shTxt">${esc(text)}</div><div class="acts"><button class="btn" id="shBack">Back</button></div>`, { onClose: () => G?.status === 'won' && setTimeout(winSheet, 0) });
@@ -626,6 +632,86 @@ setInterval(() => {
 }, 250);
 document.addEventListener('visibilitychange', () => { lastTick = performance.now(); if (document.hidden) { saveGame(); persist(true); } });
 
+// ---------------- Daily leaderboard (Worker: worker/src.js) ----------------
+// An official Daily Flow game gets a signed start token; on a win, the moves, undos and restarts are posted and
+// the server replays them on the same puzzle before ranking: fewest moves, then fewest hints, then time.
+const LB_API = 'https://bg27-hueflow.fc27-fpl.workers.dev';
+const lbSt = () => (D.lb = D.lb || {});
+async function lbFetch(path, body) {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = setTimeout(() => ctl?.abort(), 8000);
+  try {
+    const r = await fetch(LB_API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl?.signal } : { signal: ctl?.signal });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, ...j };
+  } catch (e) { return { ok: false, status: 0, error: 'The leaderboard can’t be reached from here.' }; } finally { clearTimeout(t); }
+}
+async function lbToken(g) {
+  if (g.extra.token || g.extra.practice) return;
+  const r = await lbFetch('/api/start?date=' + g.opt);
+  if (r.ok && r.token) { g.extra.token = r.token; if (G === g) saveGame(); }
+}
+function lbRow(e, me) {
+  const medal = e.rank <= 3 ? ['🥇', '🥈', '🥉'][e.rank - 1] : e.rank;
+  return `<li class="${me ? 'me' : ''}"><span class="rk">${medal}</span><span class="nm">${esc(e.name)}${e.p ? ' <i class="pp" title="Perfect Pour">◆</i>' : ''}</span><span class="mv">${e.m}<small> moves</small></span><span class="tm">${fmtTime(e.t * 1000)}${e.h ? ` · ${e.h} hint${e.h === 1 ? '' : 's'}` : ''}</span></li>`;
+}
+// The leaderboard block in the Daily win sheet: posts automatically once a nickname is saved, otherwise asks for one.
+async function lbBox(box, date) {
+  const res = D.daily.results[date];
+  if (!box || !res) return;
+  const L = lbSt();
+  const seeBtn = `<button class="btn sm" id="lbSee">See leaderboard</button>`;
+  const wireSee = () => { const b = $('#lbSee', box); if (b) b.onclick = () => go('board', date); };
+  if (res.lb?.rank) { box.innerHTML = `<p class="note"><b>#${res.lb.rank}</b> of ${res.lb.total} worldwide as ${esc(res.lb.name)}.</p>${seeBtn}`; return wireSee(); }
+  if (!res.lb?.acts) { box.innerHTML = `<p class="note">This result was saved before the leaderboard existed, so it can’t be ranked.</p>${seeBtn}`; return wireSee(); }
+  if (!res.lb.token) { box.innerHTML = `<p class="note">This game started offline, so it can’t be ranked. Tomorrow’s will be.</p>${seeBtn}`; return wireSee(); }
+  const post = async (name) => {
+    box.innerHTML = '<p class="note">Posting your result…</p>';
+    const r = await lbFetch('/api/score', { date, name, key: L.keys?.[name.toLowerCase()] || L.key || null, acts: res.lb.acts, secs: res.lb.secs, hints: res.hints, token: res.lb.token });
+    if (r.ok) {
+      L.name = r.name; if (r.key) { L.keys = L.keys || {}; L.keys[r.name.toLowerCase()] = r.key; L.key = r.key; }
+      res.lb = { ...res.lb, rank: r.rank, total: r.total, name: r.name };
+      persist(true);
+      box.innerHTML = `<p class="note"><b>#${r.rank}</b> of ${r.total} worldwide so far.${r.p ? ' A Perfect Pour.' : ''}</p>${seeBtn}`;
+      return wireSee();
+    }
+    if (r.already) { res.lb = { ...res.lb, rank: '–', total: '–', name }; }
+    form(r.error || 'Couldn’t post your result. Try again.', r.claimed || r.already ? '' : name);
+  };
+  const form = (msg, val) => {
+    box.innerHTML = `<p class="note">${msg ? esc(msg) : 'Put your result on today’s global leaderboard.'}</p>
+      <form class="lbform" id="lbForm"><input id="lbName" maxlength="16" autocomplete="nickname" placeholder="Nickname" aria-label="Nickname" value="${esc(val || '')}"><button class="btn pri sm">Post</button></form>${seeBtn}`;
+    $('#lbForm', box).onsubmit = (ev) => { ev.preventDefault(); const n = $('#lbName', box).value.trim(); if (n) post(n); };
+    wireSee();
+  };
+  if (L.name) post(L.name); else form('');
+}
+const LB_CACHE = {};
+async function drawBoard(el, date) {
+  const today = localDate();
+  const days = [prevDate(today), today];
+  if (!days.includes(date)) days.unshift(date);
+  const tab = (d) => `<button class="${d === date ? 'on' : ''}" data-d="${d}">${d === today ? 'Today' : d === prevDate(today) ? 'Yesterday' : d}</button>`;
+  const mine = D.daily.results[date];
+  el.innerHTML = `<div class="seg" role="tablist">${days.map(tab).join('')}</div><p class="lead">Daily Flow #${dailyNumber(date)} · ranked by fewest moves, then fewest hints, then time.</p><div id="lbList"><p class="note">Loading…</p></div>`;
+  el.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => drawBoard(el, b.dataset.d)));
+  const r = LB_CACHE[date] && Date.now() - LB_CACHE[date].at < 15000 ? LB_CACHE[date].r : await lbFetch('/api/board?date=' + date);
+  if (r.ok) LB_CACHE[date] = { r, at: Date.now() };
+  const list = $('#lbList', el);
+  if (!list) return;
+  if (!r.ok) { list.innerHTML = `<p class="note">${esc(r.status === 0 ? 'The leaderboard needs an internet connection (it can’t be reached from this page).' : r.error || 'The leaderboard isn’t available right now.')}</p>`; return; }
+  const myName = mine?.lb?.name || lbSt().name;
+  const meIn = r.entries.find((e) => myName && e.name.toLowerCase() === myName.toLowerCase());
+  let html = `<p class="note">${r.total} player${r.total === 1 ? '' : 's'}${r.par ? ` · ${r.optimal ? 'optimal' : 'target'} ${r.par} moves` : ''}</p>`;
+  html += r.entries.length ? `<ol class="lb">${r.entries.map((e) => lbRow(e, e === meIn)).join('')}</ol>` : '<p class="note">No results yet. Be the first.</p>';
+  if (!meIn && mine?.lb?.rank) html += `<p class="note">You: #${mine.lb.rank} (${mine.moves} moves).</p>`;
+  if (date === today && !mine) html += `<button class="btn pri" id="lbPlay">Play today’s puzzle</button>`;
+  else if (mine && !mine.lb?.rank && mine.lb?.token) html += `<div class="lbbox" id="lbBox2"></div>`;
+  list.innerHTML = html;
+  const pl = $('#lbPlay', list); if (pl) pl.onclick = playDaily;
+  const b2 = $('#lbBox2', list); if (b2) lbBox(b2, date);
+}
+
 // ---------------- Screens ----------------
 let cur = 'home';
 function show(id) {
@@ -683,6 +769,7 @@ const MODE_LIST = [
   { id: 'classic', ic: 'drop', t: 'Classic', d: () => `Level ${D.prog.classic} · ${Object.keys(D.prog.levels).length} levels completed`, go: () => go('levels') },
   { id: 'zen', ic: 'leaf', t: 'Zen', d: () => 'No timers, no limits, unlimited help', go: () => zenSheet() },
   { id: 'daily', ic: 'sun', t: 'Daily Flow', d: () => `Same puzzle for everyone · best streak ${D.daily.best}`, go: playDaily },
+  { id: 'board', ic: 'medal', t: 'Daily leaderboard', d: () => 'Fewest moves worldwide, then fewest hints, then time', go: () => go('board') },
   { id: 'weekly', ic: 'cal', t: 'Weekly challenge', d: () => { const w = D.weekly[isoWeek()]; return w?.rating ? `This week: ${w.rating.grade}` : `${(w?.res || []).filter(Boolean).length}/5 done this week`; }, go: playWeekly },
   { id: 'mystery', ic: 'eye', t: 'Mystery', d: () => `Hidden layers · ${D.prog.mystery} solved`, go: () => resumeOr('mystery', () => startGame('mystery', D.prog.mystery)) },
   { id: 'precision', ic: 'target', t: 'Precision', d: () => 'Finish within a move limit', go: () => precisionSheet() },
@@ -711,6 +798,7 @@ function drawPage(name, arg) {
     const next = Array.from({ length: COLLECTION_SIZE }, (_, k) => k).find((k) => !p[k]) ?? 0;
     html = head(c.name, c.blurb + '.') + `<div class="grid">${Array.from({ length: COLLECTION_SIZE }, (_, k) => { const L = p[k]; return `<button class="lv ${k === next ? 'cur' : ''}" data-cl="${k}" ${k > next && !L ? 'disabled' : ''}>${k + 1}<small>${L ? (L.perfect ? '◆◆◆' : '★'.repeat(L.stars)) : ''}</small></button>`; }).join('')}</div>`;
   } else if (name === 'flow') html = head('Your Flow') + flowHTML();
+  else if (name === 'board') html = head('Daily leaderboard') + '<div id="lbPage"></div>';
   pg.innerHTML = html;
   icons(pg);
   pg.querySelector('[data-back]')?.addEventListener('click', () => (name === 'collection' ? go('collections') : name === 'collections' || name === 'levels' ? go('modes') : go('home')));
@@ -718,6 +806,7 @@ function drawPage(name, arg) {
   pg.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => MODE_LIST.find((m) => m.id === b.dataset.mode).go()));
   pg.querySelectorAll('[data-lv]').forEach((b) => (b.onclick = () => { const n = +b.dataset.lv; const s = D.sessions.classic; if (s && s.n === n && s.status === 'play') resumeGame('classic'); else startGame('classic', n); }));
   pg.querySelectorAll('[data-col]').forEach((b) => (b.onclick = () => go('collection', b.dataset.col)));
+  if (name === 'board') drawBoard($('#lbPage', pg), arg || localDate());
   pg.querySelectorAll('[data-cl]').forEach((b) => (b.onclick = () => startGame('collection', +b.dataset.cl, arg)));
 }
 
@@ -868,6 +957,7 @@ $('#hCont').onclick = () => {
   else { const c = D.sessions.classic; if (c && c.n === D.prog.classic && c.status === 'play') resumeGame('classic'); else startGame('classic', D.prog.classic); }
 };
 $('#hDaily').onclick = playDaily;
+$('#hBoard').onclick = () => go('board');
 $('#hSet').onclick = settingsSheet;
 document.querySelectorAll('#home [data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)));
 $('#pBack').onclick = () => { saveGame(); persist(true); go('home'); };
@@ -880,7 +970,7 @@ window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() =
 window.addEventListener('hashchange', () => {
   const h = location.hash.slice(1);
   if (h === cur || (h === 'play' && cur === 'play')) return;
-  if (['modes', 'flow', 'levels', 'collections'].includes(h)) go(h);
+  if (['modes', 'flow', 'levels', 'collections', 'board'].includes(h)) go(h);
   else if (h === 'home') go('home');
 });
 window.addEventListener('pagehide', () => { saveGame(); persist(true); });
@@ -892,7 +982,7 @@ function boot(hot) {
   applyPrefs();
   initWorker();
   const h = location.hash.slice(1);
-  if (['modes', 'flow', 'levels', 'collections'].includes(h)) go(h);
+  if (['modes', 'flow', 'levels', 'collections', 'board'].includes(h)) go(h);
   else if (h === 'play' && D.lastKey && D.sessions[D.lastKey]?.status === 'play') resumeGame(D.lastKey);
   else go('home');
   getPuzzle('classic', D.prog.classic).catch(() => {});

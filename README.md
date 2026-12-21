@@ -45,11 +45,27 @@ everything after the first visit.
 | `worker.js` | Web Worker for generation, hints and checks |
 | `app.js` | Screens, game modes, input |
 
+## Daily leaderboard (`worker/`)
+
+A Cloudflare Worker with one KV namespace, at `https://bg27-hueflow.fc27-fpl.workers.dev`.
+
+- `GET /api/start?date=YYYY-MM-DD`: a signed start token (only while that date is current somewhere on Earth).
+- `POST /api/score {date, name, key, acts, secs, hints, token}`: replays `acts` (`[a,b]` pour, `'u'` undo, `'r'`
+  restart, `['g',k]` back k moves) on that day's puzzle with the game's own engine and ranks it. One entry per
+  nickname per day; a nickname belongs to the first device that posts with it (it gets a key, stored hashed).
+- `GET /api/board?date=`: top 100 and the total, cached 15 s.
+
+`worker/daily.json` holds the Daily puzzles (built by `node worker/make_daily.mjs FROM TO`, run in `worker/`): generating
+on the server would be too slow for a request. A test checks that the table matches what the game generates; rebuild it
+if the generator changes (`GEN_VERSION`). Deploy: `CF_ACCOUNT=… KV_ID=… worker/deploy.sh` (it runs `build.py`, which
+pastes `js/engine.js` and the table into `dist/worker.js`).
+
 ## Tests
 
 ```sh
 node tests/run.mjs          # rules, mechanics, solver, 10,000 generated puzzles, scoring, saves, timings
 node tests/e2e.cjs          # browser checks (needs Playwright and the static server above)
+node tests/e2e-board.mjs    # leaderboard flow, with the Worker run in-process
 ```
 
 See `CHANGELOG.md` and `docs/DECISIONS.md`.

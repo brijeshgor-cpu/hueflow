@@ -30,3 +30,18 @@
     result objects are shaped for a future leaderboard.
 14. **Repeats.** 3-colour puzzles only have a few thousand distinct layouts and repeat in bulk tests; with 4+ colours
     there was 1 repeat in 8,000. Classic uses 3 colours for levels 1–2 only.
+
+## 15. Daily leaderboard: server replay, ranked by moves
+
+- **Ranking:** fewest moves, then fewest hints, then time. Moves are the skill the game is about (the brief scores
+  efficiency, not speed), so time only breaks ties. Moves count as the game shows them: undone pours still count, and a
+  restart resets the count.
+- **Anti-cheat:** the client posts its full action log, and the Worker replays it with the same `engine.js` on the same
+  puzzle; a post must end solved. A signed start token bounds the time (at least 0.35 s a move, and no more than the time
+  since the token plus 30 s). Hints can't be verified, so they're trusted; a hint never moves anything without a tap.
+- **Puzzles pre-built:** the Worker reads a table of Daily puzzles (to 2028-12-31, 153 KB) instead of running the
+  generator, whose solver checks are too heavy for a request. A unit test keeps the table in step with the generator.
+- **Only the first official run counts;** practice runs and results from before the board existed aren't posted.
+- **Same pattern as ArrowFlow's board** (nickname claim with a hashed key, one entry per name per day, 5,000 cap,
+  400-day expiry), so both behave alike for players.
+

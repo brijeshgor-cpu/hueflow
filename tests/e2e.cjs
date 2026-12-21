@@ -9,7 +9,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+  p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text())); // the leaderboard may be unreachable here
   await p.goto(URL); await p.waitForTimeout(500);
   const G = () => p.evaluate(() => { const g = HF.G; return g && { moves: g.moves, status: g.status, hist: g.hist.length, undos: g.undos, hints: g.hints, state: JSON.stringify(g.state.b.map((x) => x.l)), mode: g.mode, n: g.n, extra: g.extra }; });
 
